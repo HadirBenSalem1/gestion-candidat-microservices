@@ -1,0 +1,93 @@
+### ================= CONFIG SERVER =================
+GET http://localhost:9999/application/default
+
+###
+GET http://localhost:9999/ms-candidat/default
+
+### ================= MS-CANDIDAT (direct) =================
+GET http://localhost:8081/candidats
+
+###
+GET http://localhost:8081/candidats/1
+
+###
+GET http://localhost:8081/candidats/nom/Trabelsi
+
+### Ajouter un candidat
+POST http://localhost:8081/candidats
+Content-Type: application/json
+
+{ "nom": "Mansour", "prenom": "Ines", "email": "ines@mail.tn", "cin": "12121212" }
+
+### Modifier un candidat
+PUT http://localhost:8081/candidats/1
+Content-Type: application/json
+
+{ "nom": "Ben Salem", "prenom": "Hadir", "email": "hadir.bs@mail.tn", "cin": "11223344" }
+
+### Supprimer un candidat
+DELETE http://localhost:8081/candidats/3
+
+### Instance qui repond
+GET http://localhost:8081/api/instance
+
+### ================= MS-JOB (direct) =================
+GET http://localhost:8082/jobs
+
+###
+GET http://localhost:8082/jobs/nom/Comptable
+
+### Changer l'etat d'un poste (true = oui disponible, false = non)
+PUT http://localhost:8082/jobs/2/etat?disponible=true
+
+### ================= MS-CANDIDATURE : OpenFeign =================
+### Candidature valide (candidat 1, job 1 disponible)
+POST http://localhost:8084/candidatures?candidatId=1&jobId=1&dateCandidature=2026-12-07
+
+### Poste non disponible -> estValide = false
+POST http://localhost:8084/candidatures?candidatId=2&jobId=2&dateCandidature=2026-12-07
+
+### Candidat introuvable -> 404
+POST http://localhost:8084/candidatures?candidatId=99&jobId=1&dateCandidature=2026-12-07
+
+### Job introuvable -> 404
+POST http://localhost:8084/candidatures?candidatId=1&jobId=99&dateCandidature=2026-12-07
+
+### Toutes les candidatures
+GET http://localhost:8084/candidatures
+
+### Load balancing (lancer ms-candidat sur 8081 ET 8083, executer plusieurs fois)
+GET http://localhost:8084/candidatures/instance-test
+
+### Etat du Circuit Breaker
+GET http://localhost:8084/actuator/health
+
+### ================= GATEWAY : routes explicites =================
+GET http://localhost:9000/api/candidats
+
+###
+GET http://localhost:9000/api/jobs/1
+
+###
+POST http://localhost:9000/api/candidatures?candidatId=1&jobId=3&dateCandidature=2026-12-08
+
+### Routage statique (sans Eureka)
+GET http://localhost:9000/statique/candidats
+
+### ================= GATEWAY : Discovery Locator =================
+GET http://localhost:9000/ms-candidat/candidats
+
+###
+GET http://localhost:9000/ms-candidature/candidatures
+
+### Routes chargees
+GET http://localhost:9000/actuator/gateway/routes
+
+### ================= CONFIG A CHAUD =================
+GET http://localhost:8081/config/message
+
+### Apres avoir modifie app.message dans config-repo/ms-candidat.properties
+POST http://localhost:8081/actuator/refresh
+
+###
+GET http://localhost:8081/config/message
